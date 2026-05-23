@@ -140,6 +140,7 @@ func mainImpl() error {
 
 	h := flag.Int("h", 64, "display height")
 	w := flag.Int("w", 128, "display width")
+	variant := flag.String("variant", "", "Chip type (SSD1306, SH1106, SH1107). Autodetect if not specified.")
 	rotated := flag.Bool("r", false, "rotate the display by 180°")
 	sequential := flag.Bool("n", false, "sequential/interleaved hardware pin layout")
 	swapTopBottom := flag.Bool("s", false, "swap top/bottom hardware pin layout")
@@ -163,7 +164,7 @@ func mainImpl() error {
 
 	// Open the device on the right bus.
 	var s *ssd1306.Dev
-	opts := ssd1306.Opts{W: *w, H: *h, Rotated: *rotated, Sequential: *sequential, SwapTopBottom: *swapTopBottom}
+	opts := ssd1306.Opts{W: *w, H: *h, Rotated: *rotated, Sequential: *sequential, SwapTopBottom: *swapTopBottom, Variant: *variant}
 	if *spiID != "" {
 		c, err := spireg.Open(*spiID)
 		if err != nil {
