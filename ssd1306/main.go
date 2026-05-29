@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"image"
+	"image/color"
 	"image/draw"
 	"image/gif"
 	_ "image/png"
@@ -21,8 +22,9 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"unicode/utf8"
 
+	"periph.io/x/cmd/ssd1306/spleen32x64"
+	"periph.io/x/cmd/ssd1306/spleen16x32"
 	"periph.io/x/conn/v3/display"
 	"periph.io/x/conn/v3/gpio"
 	"periph.io/x/conn/v3/gpio/gpioreg"
@@ -34,6 +36,7 @@ import (
 	"periph.io/x/devices/v3/ssd1306"
 	"periph.io/x/devices/v3/ssd1306/image1bit"
 	"periph.io/x/host/v3"
+	"periph.io/x/host/v3/gpioioctl"
 )
 
 func access(name string) bool {
@@ -108,14 +111,25 @@ func resize(src image.Image, size image.Point) *image.NRGBA {
 
 // drawTextBottomRight draws text at the bottom right of img.
 func drawTextBottomRight(img draw.Image, text string) {
-	advance := utf8.RuneCountInString(text) * 7
+	advance := spleen32x64.Font.MeasureString(text)
 	bounds := img.Bounds()
 	if advance > bounds.Dx() {
 		advance = 0
 	} else {
 		advance = bounds.Dx() - advance
 	}
-	drawText(img, image.Point{advance, bounds.Dy() - 1 - 13}, text)
+	spleen32x64.Font.DrawString(img, advance, bounds.Dy() - 1 - spleen32x64.Font.GetHeight(), text, color.White)
+}
+
+func drawTextTopCenter(img draw.Image, text string) {
+	advance := spleen16x32.Font.MeasureString(text)
+	bounds := img.Bounds()
+	if advance > bounds.Dx() {
+		advance = 0
+	} else {
+		advance = advance / 2
+	}
+	spleen16x32.Font.DrawString(img, advance, 1, text, color.White)
 }
 
 // convert resizes and converts to black and white an image while keeping
@@ -184,6 +198,7 @@ func mainImpl() error {
 		if len(*dcName) != 0 {
 			dc = gpioreg.ByName(*dcName)
 		}
+		dc = gpioioctl.Chips[0].ByNumber(194)
 		s, err = ssd1306.NewSPI(c, dc, &opts)
 		if err != nil {
 			return err
@@ -220,6 +235,7 @@ func mainImpl() error {
 		imgs := make([]*image1bit.VerticalLSB, len(g.Image))
 		for i := range g.Image {
 			imgs[i] = convert(s, g.Image[i])
+			drawTextTopCenter(imgs[i], "Hello")
 			drawTextBottomRight(imgs[i], *text)
 		}
 		for i := 0; g.LoopCount <= 0 || i < g.LoopCount*len(g.Image); i++ {
