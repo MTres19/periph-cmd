@@ -176,6 +176,12 @@ func mainImpl() error {
 		return err
 	}
 
+	var reset gpio.PinOut
+	reset = gpioioctl.Chips[0].ByNumber(195)
+	reset.Out(gpio.Low)
+	time.Sleep(5 * time.Millisecond)
+	reset.Out(gpio.High)
+
 	// Open the device on the right bus.
 	var s *ssd1306.Dev
 	opts := ssd1306.Opts{W: *w, H: *h, Rotated: *rotated, Sequential: *sequential, SwapTopBottom: *swapTopBottom, Variant: *variant}
